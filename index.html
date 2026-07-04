@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>For My Love — A Flower That Blooms Forever</title>
+<meta name="description" content="A romantic, animated blooming rose — a love letter in motion." />
+
+<!-- ============================================================
+     GOOGLE FONTS
+     Playfair Display  -> romantic display serif (headline)
+     Cormorant Garamond -> flowing script-like serif (love lines)
+     Poppins            -> clean utility sans (UI labels)
+============================================================= -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500;1,600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ============================================================
+       LOADING VEIL — quick premium curtain before the scene begins
+  ============================================================= -->
+  <div id="loading-veil">
+    <div class="veil-mark">
+      <span>Blooming something for you</span>
+      <div class="veil-line"><div class="veil-line-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       NIGHT SKY BACKGROUND LAYERS
+  ============================================================= -->
+  <div id="night-sky">
+    <canvas id="stars-canvas"></canvas>          <!-- twinkling stars -->
+    <canvas id="dust-canvas"></canvas>           <!-- floating glow particles -->
+
+    <!-- Glowing moon, drawn with SVG + layered blur glows -->
+    <div id="moon-wrap" aria-hidden="true">
+      <svg viewBox="0 0 200 200" id="moon-svg">
+        <defs>
+          <radialGradient id="moonGlowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8e6" stop-opacity="0.9"/>
+            <stop offset="40%" stop-color="#f4e4bc" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#f4e4bc" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="moonBodyGrad" cx="38%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#fffdf6"/>
+            <stop offset="60%" stop-color="#f6ecd2"/>
+            <stop offset="100%" stop-color="#e6d3a3"/>
+          </radialGradient>
+        </defs>
+        <circle cx="100" cy="100" r="95" fill="url(#moonGlowGrad)"/>
+        <circle cx="100" cy="100" r="55" fill="url(#moonBodyGrad)"/>
+        <!-- craters -->
+        <circle cx="80" cy="80" r="8" fill="#e6d3a3" opacity="0.5"/>
+        <circle cx="118" cy="95" r="5" fill="#e6d3a3" opacity="0.4"/>
+        <circle cx="95" cy="120" r="10" fill="#e6d3a3" opacity="0.35"/>
+        <circle cx="115" cy="130" r="4" fill="#e6d3a3" opacity="0.4"/>
+      </svg>
+    </div>
+
+    <!-- Soft drifting fog bands -->
+    <div class="fog fog-1"></div>
+    <div class="fog fog-2"></div>
+    <div class="fog fog-3"></div>
+
+    <!-- Fireflies container (populated by JS) -->
+    <div id="fireflies"></div>
+
+    <!-- Floating hearts container (populated by JS) -->
+    <div id="hearts-layer"></div>
+  </div>
+
+  <!-- ============================================================
+       CURSOR GLOW + PARTICLE TRAIL
+  ============================================================= -->
+  <div id="cursor-glow"></div>
+  <canvas id="trail-canvas"></canvas>
+
+  <!-- ============================================================
+       MAIN SCENE — ground + growing flower
+  ============================================================= -->
+  <main id="scene">
+
+    <div class="scene-inner">
+
+      <!-- Bloom light burst behind the flower, revealed at full bloom -->
+      <div id="bloom-light"></div>
+
+      <!-- Sparkles container around flower (populated by JS) -->
+      <div id="sparkles-layer"></div>
+
+      <svg id="flower-svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMax meet" aria-label="An animated blooming rose">
+        <defs>
+          <!-- Ground gradient -->
+          <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1b2a1f"/>
+            <stop offset="100%" stop-color="#0a120c"/>
+          </linearGradient>
+
+          <!-- Stem gradient -->
+          <linearGradient id="stemGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5f9463"/>
+            <stop offset="100%" stop-color="#26492c"/>
+          </linearGradient>
+
+          <!-- Leaf gradients -->
+          <linearGradient id="leafGrad1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#6fae6f"/>
+            <stop offset="100%" stop-color="#2c522f"/>
+          </linearGradient>
+
+          <!-- Petal gradients : deep -> light for realistic rose layers -->
+          <radialGradient id="petalGradInner" cx="35%" cy="80%" r="90%">
+            <stop offset="0%" stop-color="#5c0f22"/>
+            <stop offset="100%" stop-color="#8c1c3f"/>
+          </radialGradient>
+          <radialGradient id="petalGradMid" cx="35%" cy="80%" r="90%">
+            <stop offset="0%" stop-color="#a12448"/>
+            <stop offset="100%" stop-color="#d1436a"/>
+          </radialGradient>
+          <radialGradient id="petalGradOuter" cx="35%" cy="80%" r="90%">
+            <stop offset="0%" stop-color="#e05a80"/>
+            <stop offset="100%" stop-color="#ffb6c8"/>
+          </radialGradient>
+
+          <!-- soft glow filter for the bloom -->
+          <filter id="softGlow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="8" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+
+          <filter id="petalShadow" x="-50%" y="-50%" width="200%" height="200%">
+            <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#3d0a18" flood-opacity="0.35"/>
+          </filter>
+        </defs>
+
+        <!-- GROUND -->
+        <g id="ground-group" opacity="0">
+          <ellipse cx="300" cy="845" rx="260" ry="34" fill="url(#groundGrad)"/>
+          <ellipse cx="300" cy="838" rx="230" ry="22" fill="#22331f" opacity="0.6"/>
+          <!-- tiny grass tufts -->
+          <g id="grass-tufts" stroke="#3f6b3f" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.8">
+            <path d="M120,838 q4,-18 10,-24"/>
+            <path d="M132,840 q-2,-16 4,-22"/>
+            <path d="M460,836 q-4,-16 -10,-22"/>
+            <path d="M472,840 q4,-14 -2,-20"/>
+            <path d="M200,845 q3,-12 8,-16"/>
+            <path d="M400,845 q-3,-12 -8,-16"/>
+          </g>
+        </g>
+
+        <!-- SEED (falls, then settles into soil) -->
+        <ellipse id="seed" cx="300" cy="-40" rx="7" ry="9" fill="#5b3a22" stroke="#3a2414" stroke-width="1"/>
+
+        <!-- ROOT (grows downward beneath soil) -->
+        <path id="root-path"
+              d="M300,832 C 296,850 285,858 272,872 M300,832 C 304,852 314,860 328,876 M300,832 C 300,855 300,868 300,884"
+              fill="none" stroke="#4a3420" stroke-width="3" stroke-linecap="round" opacity="0"/>
+
+        <!-- STEM (grows upward, gentle natural S-curve) -->
+        <path id="stem-path"
+              d="M300,832 C 296,700 316,610 300,520 C 286,440 310,360 300,232"
+              fill="none" stroke="url(#stemGrad)" stroke-width="7" stroke-linecap="round"/>
+
+        <!-- LEAVES : each is its own group so it can animate independently -->
+        <g id="leaf-1" class="leaf" style="transform-origin: 305px 640px;">
+          <path d="M305,640 C 340,625 385,635 405,600 C 400,650 360,668 320,660 C 310,656 305,648 305,640 Z"
+                fill="url(#leafGrad1)" filter="url(#petalShadow)"/>
+          <path d="M310,645 C 345,640 375,625 400,605" fill="none" stroke="#1f3d22" stroke-width="1.5" opacity="0.6"/>
+        </g>
+
+        <g id="leaf-2" class="leaf" style="transform-origin: 296px 520px;">
+          <path d="M296,520 C 258,500 215,505 195,470 C 195,522 235,545 278,542 C 288,540 294,530 296,520 Z"
+                fill="url(#leafGrad1)" filter="url(#petalShadow)"/>
+          <path d="M290,515 C 255,508 225,495 200,475" fill="none" stroke="#1f3d22" stroke-width="1.5" opacity="0.6"/>
+        </g>
+
+        <g id="leaf-3" class="leaf leaf-small" style="transform-origin: 300px 720px;">
+          <path d="M300,720 C 325,712 350,718 362,698 C 360,726 335,738 310,732 C 304,730 300,725 300,720 Z"
+                fill="url(#leafGrad1)" filter="url(#petalShadow)"/>
+        </g>
+
+        <!-- BUD + SEPALS (unfurl to reveal petals) -->
+        <g id="bud-group" style="transform-origin: 300px 232px;" opacity="0">
+          <ellipse cx="300" cy="222" rx="22" ry="30" fill="url(#petalGradMid)"/>
+          <g id="sepals">
+            <path class="sepal" d="M300,240 C 280,235 268,210 275,180 C 290,200 298,220 300,240 Z" fill="#3a6b3d"/>
+            <path class="sepal" d="M300,240 C 320,235 332,210 325,180 C 310,200 302,220 300,240 Z" fill="#376538"/>
+            <path class="sepal" d="M300,240 C 296,218 296,196 300,172 C 306,196 306,218 300,240 Z" fill="#3f7241"/>
+          </g>
+        </g>
+
+        <!-- FLOWER HEAD : outer group only positions the head; the inner
+             group is the one GSAP rotates/scales for idle sway so the SVG
+             translate() attribute is never clobbered by a CSS transform -->
+        <g id="flower-head-position" transform="translate(300,222)">
+          <g id="flower-head" style="transform-origin: 0px 0px;">
+            <g id="petal-layer-back"></g>
+            <g id="petal-layer-mid"></g>
+            <g id="petal-layer-front"></g>
+            <g id="petal-layer-center"></g>
+          </g>
+        </g>
+
+      </svg>
+    </div>
+
+    <!-- ============================================================
+         GLASSMORPHISM MESSAGE CARD — typewriter love letter
+    ============================================================= -->
+    <section id="message-card" class="glass-card" aria-live="polite">
+      <div class="card-glow"></div>
+      <p class="type-line" id="line-1"></p>
+      <p class="type-line" id="line-2"></p>
+      <p class="type-line" id="line-3"></p>
+      <div class="card-underline"></div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       MUSIC PLAYER
+  ============================================================= -->
+  <div id="music-player">
+    <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+    <button id="music-toggle" aria-label="Play background music">
+      <svg id="icon-play" viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      <svg id="icon-pause" viewBox="0 0 24 24" width="18" height="18" style="display:none;"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>
+      <span class="music-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+  </div>
+
+  <!-- ============================================================
+       SCRIPTS
+  ============================================================= -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
